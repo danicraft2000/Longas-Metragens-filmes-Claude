@@ -18,7 +18,7 @@
 
 > cenário: preto
 > música: fanfarra
-> efeito: logo_estrela_do_oeste | pausa: 9
+> efeito: logo_estrela_do_oeste | pausa: 10
 
 *Logo inventado no estilo Hollywood: uma estrela dourada de xerife gira e brilha no céu do Oeste, e aparece o nome ESTRELA DO OESTE PICTURES.*
 
@@ -60,6 +60,7 @@ LOCUTOR (narrando, emocionado): ...um sonho antigo espera o seu herói. Um sonho
 LOCUTOR (narrando, feliz): Nesta história tem samurai, tem rei, tem cientista maluco e um hotel sem elevador.
 LOCUTOR (narrando, surpreso): Tem um lobisomem cor-de-rosa... quer dizer, branco. E uma pedra azul capaz de mudar tudo.
 LOCUTOR (narrando, malvado): Tem vilões trapalhões, vilões espertos... e um vilão que ninguém espera.
+LOCUTOR (narrando, emocionado): Uma história sobre perder tudo... e encontrar uma família pelo caminho.
 LOCUTOR (narrando, determinado): Prepare a pipoca. A aventura vai começar.
 
 > pausa: 8
@@ -379,6 +380,8 @@ MÃE (determinado): Filho, fica aqui atrás da árvore! Não sai daqui por nada!
 DANI CRIANÇA (assustado): Mãe! Pai! Não vão!
 PAI (determinado): A gente já volta, campeão! Eu prometo!
 
+> pausa: 2
+
 > anda: mae 0.75 | som: passos_rapidos
 > efeito: flash_branco | som: estrondo | câmera: tremor 2 | pausa: 2
 > transição: branco
@@ -439,6 +442,7 @@ DANICRAFT2000 (emocionado): "Ela brilha quando o coração de quem a usa é cora
 
 DANICRAFT2000 (determinado): Eu não vou desistir. O meu sonho ainda é ser policial! Eu prometo, pai!
 DANICRAFT2000 (feliz): E prometo também comer brócolis. De vez em quando.
+DANICRAFT2000 (emocionado): Tchau, pai. Tchau, mãe. Eu volto no ano que vem. E vou trazer boas notícias.
 
 > pausa: 2
 > transição: fade
@@ -765,7 +769,7 @@ SAMU_GAMER (feliz): Eu conheço o lugar perfeito.
 
 > cenário: montagem_sp
 > música: tema_principal
-> câmera: acompanha | pausa: 10
+> câmera: acompanha | pausa: 16
 > efeito: logo_titulo | pausa: 8
 
 *Logo do filme: AS AVENTURAS DE DANICRAFT2000.*
@@ -1156,6 +1160,8 @@ RAFA_PRO_REI (determinado): Talvez exista um jeito! Eu li num livro antigo do ca
 DANICRAFT2000 (emocionado, lobisomem): Então amanhã a gente vai para São Bento do Sapucaí!
 SAMU_GAMER (feliz): De carro. E com o tanque cheio, dessa vez.
 CHALÃO (feliz): E eu preparo o lanche da viagem! Sanduíche para três... e um balde para o lobisomem.
+
+> pausa: 2
 DANICRAFT2000 (emocionado, lobisomem): Obrigado, seu Chalão. Por não ter medo de mim.
 CHALÃO (envergonhado): Ah, eu tive medo, sim. Desmaiei, inclusive. Mas medo passa. Hóspede bom fica.
 

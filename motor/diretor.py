@@ -15,7 +15,7 @@ from .personagens import Pose, altura_cabeca
 VEL_ANDA = 480.0       # px/s
 CENARIOS_EM_MOVIMENTO = {"montagem_corrida", "estrada", "rodovia_bandeirantes", "velho_oeste", "montanhas_oeste"}
 VEL_CORRE = 1150.0
-INTERVALO = 0.45       # silêncio entre falas
+INTERVALO = 0.5       # silêncio entre falas
 OBJETOS = {"plateia", "mesa_jantar", "carro", "caixa_metalica"}
 VOZES = {"sistema"}                       # só voz, nunca aparece
 NO_CARRO = {"motorista": 70, "passageiro": -75}   # posição dentro do carro
@@ -467,13 +467,13 @@ class Diretor:
             vel = VEL_CORRE if ch == "corre" else VEL_ANDA
             if ch == "entra":
                 lado = partes[1] if len(partes) > 1 else "esquerda"
-                x0 = -0.14 * W if lado.startswith("esq") else 1.14 * W
                 x1 = self._pos(partes[2] if len(partes) > 2 else None)
+                x0 = min(-0.14 * W, x1 - 0.25 * W) if lado.startswith("esq") else max(1.14 * W, x1 + 0.25 * W)
                 self._aparece(pid, t, x0)
             elif ch == "sai":
                 lado = partes[1] if len(partes) > 1 else "direita"
                 x0 = a.x_final()
-                x1 = -0.16 * W if lado.startswith("esq") else 1.16 * W
+                x1 = min(-0.3 * W, x0 - 0.3 * W) if lado.startswith("esq") else max(1.3 * W, x0 + 0.3 * W)
             else:
                 if pid not in self.presentes:
                     self._aparece(pid, t, -0.14 * W)
@@ -572,8 +572,12 @@ class Diretor:
             if pid not in self.presentes:
                 self._aparece(pid, self.t, W * (0.35 if pid == a else 0.65))
         pos = {a: self.ator(a).x_final(), b: self.ator(b).x_final()}
-        if abs(pos[a] - pos[b]) < 260:
-            pos[b] = pos[a] + (300 if pos[b] >= pos[a] else -300)
+        gigante = any(self.ator(q).forma.em(self.t).startswith(("lobisomem", "robo")) for q in (a, b))
+        dist = 440 if gigante else 280
+        if abs(pos[a] - pos[b]) < dist - 20:
+            novo = pos[a] + (dist if pos[b] >= pos[a] else -dist)
+            self.ator(b).mov.append((self.t, self.t + 0.4, pos[b], novo, "anda"))
+            pos[b] = novo
         self._plano("dupla", [a, b], 0.3, t=self.t)
         t, fim, k = self.t, self.t + dur - 0.8, 0
         while t < fim:
@@ -684,7 +688,7 @@ class Diretor:
                     e["fim_suave"] = False
         if nome == "foge":
             x0 = a.x_final()
-            x1 = -0.16 * W if x0 > W / 2 else 1.16 * W
+            x1 = -0.3 * W if x0 > W / 2 else 1.3 * W
             d = abs(x1 - x0) / VEL_CORRE
             a.mov.append((t, t + d, x0, x1, "corre"))
             self._some(pid, t + d)
@@ -826,17 +830,50 @@ def _camera_alvo(plano, tipo, alvos, extra, t, prev):
         z = (extra or {}).get("z") or 1.5
         cx, cy, _ = prev
         return cx, cy, z
-    # plano geral: abre um pouco se alguém gigante (lobisomem, robô) não couber
+    # plano geral: enquadra todo mundo que está no palco (abre se tiver muita gente ou alguém gigante)
+    passos = 7
+    soma = [0.0, 0.0, 0.0]
+    for k in range(passos):                  # média de 0,7 s: sem saltos quando alguém entra
+        cx, cy, z = _geral(plano, t - 0.12 * k, cabeca)
+        soma[0] += cx
+        soma[1] += cy
+        soma[2] += z
+    return soma[0] / passos, soma[1] / passos, soma[2] / passos
+
+
+def _x_estavel(a, t):
+    """Onde o ator vai ficar: o destino da caminhada atual (None se está saindo de cena)."""
+    for t0, t1, x0, x1, tipo in a.mov:
+        if t0 <= t < t1:
+            return x1 if a.visivel(t1 + 0.05) else None
+    return a.x(t)[0]
+
+
+def _geral(plano, t, cabeca):
     topo = CHAO - 380
+    xs = []
     for a in plano.atores.values():
         if a.pid in OBJETOS or not a.visivel(t):
             continue
+        xe = _x_estavel(a, t)
+        if xe is None:
+            continue
+        xs.append(xe)
         topo = min(topo, cabeca(a.pid)[1])
+    z, cx = 1.0, W / 2
+    if xs:
+        lo, hi = min(xs) - 240, max(xs) + 240
+        if hi - lo > W:
+            z = W / (hi - lo)
+            cx = (lo + hi) / 2
+        elif lo < 0 or hi > W:
+            cx = min(max(W / 2, hi - W / 2), lo + W / 2)
     if topo - 190 < 0:
-        cima, baixo = topo - 290, CHAO + 70
-        z = max(0.7, H / (baixo - cima))
-        return W / 2, (cima + baixo) / 2, z
-    return W / 2, H / 2, 1.0
+        z = min(z, H / (CHAO + 70 - (topo - 290)))
+    z = max(0.6, z)
+    if z >= 0.999:
+        return cx, H / 2, 1.0
+    return cx, CHAO + 70 - H / (2 * z), z
 
 
 def _limites(plano, t):
@@ -849,7 +886,7 @@ def _limites(plano, t):
         rv = cen[2].get("revela")
         if rv is None or t < rv:
             return -90, 2010
-    return -700, 2620
+    return -1000, 2920
 
 
 def _limita(cx, cy, z, lim=(0, W)):

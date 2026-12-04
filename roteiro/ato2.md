@@ -153,6 +153,8 @@ AMONGO (malvado): Primeiro, o vovô. Depois, o mundo. Uma coisa de cada vez, Pre
 XERIFE MAL (curioso): E tem pão de queijo na inauguração?
 AMONGO (bravo): Tem sopa de parafuso!
 XERIFE MAL (triste): ...Eu vou levar o meu lanche.
+SAULO (curioso): E se o seu avô voltar e não gostar do laboratório novo?
+AMONGO (feliz): Ele vai amar! Eu pintei tudo de verde-limão, a cor favorita dele.
 AMONGO (determinado): Saulo, coloque a pedra!
 
 > anda: saulo 0.55 | ação: saulo coloca_pedra | efeito: brilho_azul 0.55 | som: magia
@@ -228,6 +230,8 @@ RAFA_PRO_REI (triste): Toda magia tem um preço, Dani. Eu aprendi isso com um ja
 SAMU_GAMER (triste): Eu também perdi alguém. O meu mestre de ninjutsu. Foi ele que me deu a primeira máscara.
 DANICRAFT2000 (surpreso): Você nunca me contou isso.
 SAMU_GAMER (emocionado): Ele dizia: "Quem a gente ama nunca vai embora de verdade. Fica guardado aqui dentro." Eu penso nisso todo dia.
+
+> pausa: 2
 DANICRAFT2000 (determinado): Eu sei... mas eu preciso tentar. Se existe uma chance, uma única chance, eu preciso tentar.
 
 > câmera: geral | música: misterio
@@ -415,6 +419,8 @@ RAFA_PRO_REI (irônico): Pelo menos ele estava de tanque cheio.
 DANICRAFT2000 (chorando): Cheguei tão perto... tão perto...
 DANICRAFT2000 (chorando): Na mesma praça. De novo. Eu cheguei tarde de novo.
 
+> pausa: 2
+
 > anda: samu 0.48 | anda: rafa 0.62 | ação: samu abraca
 
 SAMU_GAMER (normal): Ei. Você não está sozinho, lembra? Um guerreiro nunca abandona outro guerreiro.
@@ -422,6 +428,9 @@ RAFA_PRO_REI (determinado): A gente vai dar um jeito, Dani. Eu prometo pela minh
 SAMU_GAMER (normal): E você não chegou tarde. Agora a gente sabe que a pedra existe. E que ela é real.
 DANICRAFT2000 (triste): ...E aquele agente. A voz dele era gentil. Ele não parecia um vilão.
 RAFA_PRO_REI (curioso): Ele usava uma gravata azul. Quem usa gravata azul numa tempestade azul?
+SAMU_GAMER (determinado): Vamos para casa. Lá a gente pensa num plano. Com a barriga cheia, de preferência.
+RAFA_PRO_REI (triste): E sem carro. Vamos de ônibus.
+SAMU_GAMER (triste): Meu carro... Ele era tão bonito. E tinha uma bomba de fumaça no rádio.
 
 > transição: fade
 
@@ -475,7 +484,7 @@ SAMU, RAFA E DANI (determinado): Três... dois... um!
 
 > efeito: supervelocidade | som: whoosh_longo
 > cenário: montagem_corrida
-> efeito: rastros_herois | câmera: anime | pausa: 8
+> efeito: rastros_herois | câmera: anime | pausa: 12
 
 *Três raios cruzam a paisagem: azul (DANICRAFT2000), vermelho (SAMU_GAMER) e amarelo (RAFA_PRO_REI). Eles atravessam avenidas, estradas e montanhas.*
 
@@ -575,6 +584,8 @@ DANICRAFT2000 (sussurro, envergonhado): Era o meu cachecol.
 DANICRAFT2000 (surpreso): Esse lugar... parece um Banco Central! Um Banco Central gigante, debaixo da neve!
 SAMU_GAMER (sussurro, determinado): Fiquem juntos. E nada de gritar "uau".
 RAFA_PRO_REI (sussurro, feliz): ...Uau.
+SAMU_GAMER (sussurro, bravo): Rafa!
+RAFA_PRO_REI (sussurro, envergonhado): Foi um "uau" bem baixinho. Um "uau" de gato.
 
 > transição: fade
 
@@ -646,6 +657,8 @@ RAFA_PRO_REI (feliz): Peguei! Toma, Dani!
 
 DANICRAFT2000 (emocionado): Ela é linda... Ela é quentinha, igual ao cachecol.
 DANICRAFT2000 (emocionado): Mãe, pai... eu estou chegando.
+SAMU_GAMER (emocionado): Ela é real, Dani. Ela é real mesmo.
+RAFA_PRO_REI (feliz): Eu falei que a gente ia conseguir! Pela minha coroa e pelo meu rabo!
 SAMU_GAMER (feliz): Conseguimos! Agora é só sair pelo túnel, bem devagar, bem quietinhos...
 
 > som: vidro_rachando | efeito: vitrine_racha 0.5 | pausa: 1
