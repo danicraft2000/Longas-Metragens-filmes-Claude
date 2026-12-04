@@ -2,6 +2,15 @@
 
 Longa-metragem em **Cartoon 2D com momentos de Anime**, com duração alvo de 1h45. O filme é **programado**: o roteiro em `roteiro/` é lido por um motor de animação em Python, que desenha cada quadro, gera as vozes e a trilha sonora e grava o vídeo.
 
+## O filme em números
+
+| | |
+|---|---|
+| Duração | 1h44min54s (34 cenas: 32 cenas, créditos e pós-créditos) |
+| Atos | Ato 1: 44 min 40 s · Ato 2: 30 min 33 s · Ato 3: 29 min 41 s |
+| Falas | 1.173, todas com voz sintética e sincronia labial |
+| Quadros | cerca de 151 mil (24 por segundo) |
+
 ## Como está organizado
 
 | Pasta | O que tem |
@@ -34,7 +43,11 @@ python3 -m motor.render --cena 03                   # cena 03 nas 3 qualidades
 python3 -m motor.render --cena 03 --qualidades baixa
 python3 -m motor.render --cena 03 --quadro 42.5     # uma imagem do segundo 42,5
 python3 -m motor.folha_personagens                  # folha com todos os personagens
+python3 -m motor.render --todas                     # o filme inteiro, pulando as cenas já prontas
+python3 -m motor.montar                             # junta as cenas em um filme por qualidade
 ```
+
+As cenas ficam em `saida/cenas/<qualidade>/` e os filmes montados em `saida/filme/`, com um capítulo por cena. Renderizar o filme inteiro leva cerca de 2 horas numa máquina de 4 núcleos.
 
 Na primeira execução, os modelos de voz (Piper, pt-BR) são baixados para `.cache/vozes/`.
 

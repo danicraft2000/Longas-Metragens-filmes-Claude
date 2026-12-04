@@ -238,7 +238,9 @@ def renderizar_cena(cena, qualidades, processos=3, inicio=0.0, fim=None):
         d = SAIDA / "cenas" / q
         d.mkdir(parents=True, exist_ok=True)
         saidas[q] = d / f"cena_{cena.numero}.mp4"
-    proc = subprocess.Popen(comando_ffmpeg(wav, saidas), stdin=subprocess.PIPE)
+    # grava em arquivos .parcial.mp4 e só troca o nome no fim, para uma cena interrompida não parecer pronta
+    parciais = {q: s.with_suffix(".parcial.mp4") for q, s in saidas.items()}
+    proc = subprocess.Popen(comando_ffmpeg(wav, parciais), stdin=subprocess.PIPE)
     n0, n1 = int(inicio * FPS), int(dur * FPS)
     total = n1 - n0
     ctxmp = mp.get_context("fork")
@@ -249,7 +251,10 @@ def renderizar_cena(cena, qualidades, processos=3, inicio=0.0, fim=None):
                 el = time.time() - t0
                 print(f"  quadro {i}/{total} ({i / FPS:.0f} s) — {el:.0f} s decorridos", flush=True)
     proc.stdin.close()
-    proc.wait()
+    if proc.wait() != 0:
+        raise RuntimeError(f"ffmpeg falhou na cena {cena.numero}")
+    for q, s in saidas.items():
+        parciais[q].replace(s)
     print(f"[cena {cena.numero}] pronta em {time.time() - t0:.0f} s: " + ", ".join(str(s) for s in saidas.values()), flush=True)
     return plano, saidas
 
@@ -299,7 +304,9 @@ def verificar():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cena")
+    ap.add_argument("--cena", help="número da cena (01..32, creditos, pos)")
+    ap.add_argument("--todas", action="store_true", help="renderiza todas as cenas que ainda não estão prontas")
+    ap.add_argument("--refazer", action="store_true", help="com --todas: renderiza de novo mesmo as prontas")
     ap.add_argument("--qualidades", default="baixa,media,alta")
     ap.add_argument("--quadro", type=float)
     ap.add_argument("--processos", type=int, default=3)
@@ -312,13 +319,22 @@ def main():
         verificar()
         return
     cenas = ler_roteiro()
+    qualidades = a.qualidades.split(",")
+    if a.todas:
+        for c in cenas:
+            prontas = all((SAIDA / "cenas" / q / f"cena_{c.numero}.mp4").exists() for q in qualidades)
+            if prontas and not a.refazer:
+                print(f"[cena {c.numero}] já pronta")
+                continue
+            renderizar_cena(c, qualidades, a.processos)
+        return
     cena = achar_cena(cenas, a.cena)
     if a.quadro is not None:
         arq = SAIDA / f"quadro_{cena.numero}_{a.quadro:.1f}.png"
         quadro_png(cena, a.quadro, arq)
         print(arq)
         return
-    renderizar_cena(cena, a.qualidades.split(","), a.processos, a.inicio, a.fim)
+    renderizar_cena(cena, qualidades, a.processos, a.inicio, a.fim)
 
 
 if __name__ == "__main__":
