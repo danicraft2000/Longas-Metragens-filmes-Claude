@@ -598,5 +598,5 @@ def mixar(dur, falas, sons, musicas):
     fala_ativa = uniform_filter1d((nivel > 0.02).astype(np.float32), size=int(0.4 * SR))
     ganho_mus = 0.42 - 0.24 * fala_ativa
     mix = voz * 1.0 + efx + mus * ganho_mus
-    mix = np.tanh(mix * 1.1) * 0.92
+    mix = np.tanh(mix * 1.35) * 0.93
     return mix[: int(dur * SR)].astype(np.float32)

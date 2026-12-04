@@ -240,7 +240,7 @@ def espiral(c1="#ab47bc", c2="#ffffff", raio=260):
         for k in range(2):
             pts = [(math.cos(th + k * math.pi) * th * raio / 12, math.sin(th + k * math.pi) * th * raio / 12)
                    for th in [i * 0.25 for i in range(48)]]
-            linha(ctx, pts, 14, cor((c1, c2)[k]) + (a,) if False else (c1, c2)[k], 200 + k, 0.3)
+            linha(ctx, pts, 14, (c1, c2)[k], 200 + k, 0.3)
         ctx.restore()
     return f
 
@@ -405,7 +405,6 @@ def _telao(conteudo):
         ctx.push_group()
         retangulo(ctx, x - 340, y - 200, 680, 400, "#0b1a24", PRETO, 6, 420, raio=10)
         if conteudo == "cometa":
-            _meteoro("#40c4ff")(ctx, (tl * 0.4) % 1.0, tl, x, y, t) if False else None
             px = x - 300 + ((tl * 160) % 600)
             brilho_radial(ctx, px, y, 70, "#40c4ff", 0.7)
             linha(ctx, [(px - 160, y - 60), (px, y)], 10, "#40c4ff", 421, 0.3, suave=False)
