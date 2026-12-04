@@ -682,7 +682,10 @@ def _neve_extra(ctx, t, est):
 
 
 def _praca_azul_extra(ctx, t, est):
+    """A Praça da Sé tomada pela luz azul da pedra."""
     predios(ctx, LINHA - 120, 1450, False, 0.8, ["#3949ab", "#283593", "#1e88e5", "#3f51b5"])
+    _praca_se_extra(True)(ctx, t, est)
+    brilho_radial(ctx, 960, 300, 620, "#4fc3ff", 0.22 + 0.06 * math.sin(t * 2))
     for i, x in enumerate((200, 1720)):
         arvore(ctx, x, LINHA + 40, 1.0, "#4fc3f7", 1460 + i)
         brilho_radial(ctx, x, LINHA - 250, 220, "#4fc3ff", 0.35)

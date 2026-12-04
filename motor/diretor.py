@@ -338,6 +338,9 @@ class Diretor:
             self._some(pid, self.t)
         self.est = {}
         self.p.cenarios.append((self.t, nome, self.est))
+        for a in self.p.atores.values():          # ninguém continua "dentro do carro" no cenário novo
+            if a.forma.em(self.t) in NO_CARRO:
+                a.forma.poe(self.t, "normal")
         for e in self.p.efeitos:
             if e["fim"] is None and e["persiste"]:
                 e["fim"] = self.t
@@ -643,6 +646,9 @@ class Diretor:
         for i, pid in enumerate(ids):
             t = self.t + 0.12 * i
             k = i
+            if self.ator(pid).estado.em(t) in ("caido", "sentado", "dormindo"):
+                self._acao(pid, "levanta", t, ACOES["levanta"])
+                t += ACOES["levanta"]
             while t < self.t + dur - 0.6:
                 nome = passos[k % len(passos)]
                 d = ACOES[nome]
@@ -670,9 +676,10 @@ class Diretor:
             a.estado.poe(t, "correndo")
         if nome == "alavanca":
             self.est["alavanca"] = t + 0.4
-        if nome == "pega_esmeralda":
+        if nome in ("pega_esmeralda", "pega_pedra"):
+            alvo = "esmeralda" if nome == "pega_esmeralda" else "pedra_azul_chao"
             for e in self.p.efeitos:
-                if e["nome"] == "esmeralda" and e["fim"] is None:
+                if e["nome"] == alvo and e["fim"] is None:
                     e["fim"] = t + dur * 0.4
                     e["fim_suave"] = False
         if nome == "foge":
