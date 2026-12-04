@@ -20,7 +20,9 @@ EMOCOES = {"normal", "feliz", "triste", "bravo", "furioso", "assustado", "surpre
            "emocionado", "irônico"}
 SINONIMOS_EMOCAO = {"assustada": "assustado", "furiosa": "furioso", "brava": "bravo",
                     "cansada": "cansado", "emocionada": "emocionado", "ironico": "irônico",
-                    "preocupado": "assustado", "pensativo": "curioso"}
+                    "preocupado": "assustado", "pensativo": "curioso", "curiosa": "curioso",
+                    "surpresa": "surpreso", "envergonhada": "envergonhado", "determinada": "determinado",
+                    "sonolenta": "sonolento"}
 
 
 def sem_acento(s):

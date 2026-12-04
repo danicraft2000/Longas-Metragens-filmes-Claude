@@ -42,8 +42,13 @@ Os arquivos `ato1.md`, `ato2.md` e `ato3.md` são o roteiro **e** o arquivo de e
 | `letreiro: texto` | texto na tela |
 | `transição: fade \| corte \| branco \| flashback \| iris` | transição de cena |
 | `pausa: segundos` | espera |
+| `luta: id id segundos` | coreografia de luta: ataques, desvios, saltos, impactos e cortes de anime |
+| `perseguição: quem_persegue fugitivo segundos` | correria de um lado para o outro do palco, com poeira e passos |
+| `dança: id id ... segundos` (ou `dança: todos segundos`) | comemoração com braços para cima, giros, pulinhos e abraços |
 
 Sem direção de câmera, o **diretor automático** escolhe os planos (geral, close, dupla) conforme quem está falando.
+
+**Cena que continua:** se uma cena começa sem `cenário:`, ela continua a anterior. O cenário, os personagens, a música e os efeitos são mantidos, sem fade entre as duas.
 
 ## 2. O que foi editado em relação ao roteiro original
 

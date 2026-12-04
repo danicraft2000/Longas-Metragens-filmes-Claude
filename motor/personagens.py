@@ -1421,7 +1421,7 @@ def desenhar_personagem(ctx, pid, p):
 def altura_cabeca(pid, forma="normal"):
     """Altura aproximada (px, para cima) do centro da cabeça — usada pela câmera."""
     if pid == "dani" and forma.startswith("lobisomem"):
-        return 900
+        return 960
     if pid == "amongo" and forma == "lobisomem":
         return 680
     if pid == "iguilda" and forma.startswith("robo"):

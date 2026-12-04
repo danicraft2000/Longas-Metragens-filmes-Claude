@@ -152,6 +152,30 @@ def particulas(tipo, n=80):
     return f
 
 
+def _pao_cai(ctx, u, tl, x, y, t):
+    """Um único pão francês cai do céu, quica e fica no chão (some no fim)."""
+    if tl < 0.7:
+        yy = y - 900 * (1 - (tl / 0.7) ** 2)
+        rot = tl * 9
+    else:
+        k = tl - 0.7
+        yy = y - abs(math.sin(k * 9)) * 60 * math.exp(-k * 5)
+        rot = 0.15 * math.sin(k * 12) * math.exp(-k * 4)
+    a = 1.0 if u < 0.85 else max(0.0, (1 - u) / 0.15)
+    if tl > 0.7:
+        brilho_radial(ctx, x, yy - 20, 120, "#fff59d", 0.35 * a)
+    ctx.save()
+    ctx.translate(x, yy - 18)
+    ctx.rotate(rot)
+    ctx.push_group()
+    elipse(ctx, 0, 0, 58, 26, "#e0a050", PRETO, 3.5, 160)
+    for k in (-24, 0, 24):
+        linha(ctx, [(k - 9, -12), (k + 5, 10)], 3, "#b8732a", seed=170 + k)
+    ctx.pop_group_to_source()
+    ctx.paint_with_alpha(a)
+    ctx.restore()
+
+
 def tinta(c, a=0.35, pulso=0.0, alterna=None):
     """Cobre a tela com uma cor (camada de tela)."""
     def f(ctx, u, tl, x, y, t):
@@ -343,7 +367,8 @@ def _meteoro(c="#ffb74d"):
 
 def _trem(tunel=False):
     def f(ctx, u, tl, x, y, t):
-        x0 = 2400 - 4200 * u
+        u = (tl % 7.0) / 7.0          # o trem passa de novo a cada 7 segundos
+        x0 = 2600 - 4800 * u
         for k in range(4):
             cx = x0 + k * 560
             retangulo(ctx, cx, CHAO - 380, 520, 300, ("#c62828", "#1565c0", "#2e7d32", "#f9a825")[k], PRETO, 5, 350 + k, raio=20)
@@ -637,7 +662,7 @@ EFEITOS = {
     "moedas_caindo": (1.5, True, "tela", particulas("moeda", 40), None),
     "saco_moedas": (1.0, False, "frente", brilho("#ffca28", 10, 160), None),
     "flores": (0.0, True, "tela", particulas("flor", 40), None),
-    "pao_frances": (1.5, True, "tela", particulas("pao", 30), None),
+    "pao_frances": ((1.0, 8.6), False, "frente", _pao_cai, None),
     "flash_branco": (0.6, False, "tela", flash(), None),
     "luz_forte": (0.8, False, "tela", flash("#fffde7"), None),
     "linhas_velocidade": (1.2, False, "tela", linhas_vel(), None),
@@ -671,9 +696,9 @@ EFEITOS = {
     "portal": (2.0, False, "frente", _portal, None),
     "meteoro": (1.2, False, "tela", _meteoro(), None),
     "cometa_azul": (1.5, False, "tela", _meteoro("#40c4ff"), None),
-    "trem_passa": (2.5, False, "frente", _trem(), None),
-    "trem_tunel": (2.5, False, "frente", _trem(True), None),
-    "carro_para": (0.8, False, "frente", fumaca("#9e9e9e", 5, 120, False), None),
+    "trem_passa": (0.0, True, "frente", _trem(), None),
+    "trem_tunel": (3.0, False, "frente", _trem(True), None),
+    "carro_para": (0.8, False, "frente", fumaca("#9e9e9e", 5, 120, False), "parado"),
     "abastecer": (1.5, False, "frente", brilho("#ffeb3b", 5, 80), None),
     "zzz": (0.0, True, "frente", _zzz, None),
     # efeitos que mudam o cenário
@@ -700,5 +725,5 @@ POS_PADRAO = {"esmeralda": (0.5, 500), "cofre_abre_escombros": (0.5, 500), "bura
               "holograma_mapa": (0.5, 420), "telao_cometa": (0.5, 380), "telao_sinais": (0.5, 380),
               "tela_tv_lobisomem": (0.5, 380), "portal": (0.5, 640), "pedra_azul_chao": (0.5, CHAO - 10),
               "espinhos": (0.5, CHAO), "trem_passa": (0.5, CHAO), "trem_tunel": (0.5, CHAO),
-              "meteoro": (0.6, 800), "cometa_azul": (0.55, 700), "maquina_liga": (0.55, 470),
+              "meteoro": (0.6, 800), "pao_frances": (0.6, CHAO - 14), "cometa_azul": (0.55, 700), "maquina_liga": (0.55, 470),
               "placa_estudio": (0.81, 330), "parede_racha": (0.5, 400), "cristais_brilham": (0.5, 600)}

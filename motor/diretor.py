@@ -3,6 +3,7 @@ cada instante, onde está cada personagem, que pose ele faz, para onde a câmera
 olha e quais efeitos aparecem."""
 import math
 import hashlib
+import random
 from dataclasses import dataclass, field
 import numpy as np
 from .config import FPS, W, H, CHAO
@@ -14,7 +15,7 @@ from .personagens import Pose, altura_cabeca
 VEL_ANDA = 480.0       # px/s
 CENARIOS_EM_MOVIMENTO = {"montagem_corrida", "estrada", "rodovia_bandeirantes", "velho_oeste", "montanhas_oeste"}
 VEL_CORRE = 1150.0
-INTERVALO = 0.38       # silêncio entre falas
+INTERVALO = 0.45       # silêncio entre falas
 OBJETOS = {"plateia", "mesa_jantar", "carro", "caixa_metalica"}
 VOZES = {"sistema"}                       # só voz, nunca aparece
 NO_CARRO = {"motorista": 70, "passageiro": -75}   # posição dentro do carro
@@ -328,8 +329,9 @@ class Diretor:
         except (TypeError, ValueError):
             return padrao * W
 
-    def _plano(self, tipo, alvos=(), suave=0.0, extra=None):
-        self.p.planos.append((self.t, tipo, tuple(alvos), suave, extra or {}))
+    def _plano(self, tipo, alvos=(), suave=0.0, extra=None, t=None):
+        self.p.planos.append((self.t if t is None else t, tipo, tuple(alvos), suave, extra or {}))
+        self.p.planos.sort(key=lambda pl: pl[0])
 
     def _cenario(self, nome):
         for pid in list(self.presentes):
@@ -540,6 +542,12 @@ class Diretor:
                 # uma transição comum depois de um flashback encerra a lembrança
                 pass
             return 0.0 if tipo == "corte" else 0.6
+        if ch == "luta":
+            return self._luta(partes)
+        if ch == "perseguicao":
+            return self._perseguicao(partes)
+        if ch == "danca":
+            return self._danca(partes)
         if ch == "pausa":
             try:
                 return float(partes[0])
@@ -547,6 +555,103 @@ class Diretor:
                 return 1.0
         self.p.avisos.append(f"linha {d.linha}: direção desconhecida '{ch}'")
         return 0.0
+
+    # -- coreografias: uma linha do roteiro vira uma sequência inteira
+    def _segundos(self, partes, padrao):
+        return next((float(x) for x in partes if _num(x)), padrao)
+
+    def _luta(self, partes):
+        """luta: a b segundos — golpes, esquivas e impactos alternados."""
+        a, b = self._pid(partes[0]), self._pid(partes[1])
+        dur = self._segundos(partes[2:], 8.0)
+        rnd = random.Random(int(self.t * 997) + len(a) * 31 + len(b))
+        for pid in (a, b):
+            if pid not in self.presentes:
+                self._aparece(pid, self.t, W * (0.35 if pid == a else 0.65))
+        pos = {a: self.ator(a).x_final(), b: self.ator(b).x_final()}
+        if abs(pos[a] - pos[b]) < 260:
+            pos[b] = pos[a] + (300 if pos[b] >= pos[a] else -300)
+        self._plano("dupla", [a, b], 0.3, t=self.t)
+        t, fim, k = self.t, self.t + dur - 0.8, 0
+        while t < fim:
+            atk, dfn = (a, b) if (k % 2 == 0) != (rnd.random() < 0.25) else (b, a)
+            golpe = rnd.choice(["ataca", "ataca", "ataca", "super_golpe", "salta"])
+            dg = {"ataca": 0.7, "super_golpe": 1.1, "salta": 1.0}[golpe]
+            lado = 1 if pos[dfn] > pos[atk] else -1
+            self.ator(atk).acoes.append((t, dg, golpe))
+            novo = min(max(pos[atk] + lado * 70, 0.12 * W), 0.88 * W)
+            self.ator(atk).mov.append((t, t + 0.25, pos[atk], novo, "anda"))
+            pos[atk] = novo
+            th = t + dg * 0.55
+            if rnd.random() < 0.45:
+                self.ator(dfn).acoes.append((th - 0.15, 0.6, "desvia"))
+                self.p.sons.append((th - 0.15, "whoosh"))
+            else:
+                y = CHAO - 0.6 * altura_cabeca(dfn, self.ator(dfn).forma.em(t))
+                self.p.efeitos.append(dict(nome="impacto", t0=th, fim=th + 0.6, persiste=False, x=pos[dfn], y=y,
+                                           camada="frente", dur=0.6))
+                self.p.sons.append((th, "impacto_forte" if golpe == "super_golpe" else "impacto"))
+                self.p.tremores.append((th, 0.7 if golpe == "super_golpe" else 0.35, 0.5))
+                novo = min(max(pos[dfn] + lado * 110, 0.1 * W), 0.9 * W)
+                self.ator(dfn).mov.append((th, th + 0.3, pos[dfn], novo, "anda"))
+                pos[dfn] = novo
+                self.ator(dfn).acoes.append((th, 0.5, "treme"))
+            if golpe == "super_golpe":
+                self.p.efeitos.append(dict(nome="linhas_velocidade", t0=t, fim=t + 1.0, persiste=False, x=W / 2, y=H / 2,
+                                           camada="tela", dur=1.0))
+                self._plano("anime", [atk], 0.25, t=t)
+                self._plano("dupla", [a, b], 0.4, t=t + dg + 0.05)
+            t += dg + 0.15 + rnd.random() * 0.35
+            k += 1
+        self.manual = 1
+        return dur
+
+    def _perseguicao(self, partes):
+        """perseguição: quem_corre_atras fugitivo segundos — correm de um lado para o outro."""
+        a, b = self._pid(partes[0]), self._pid(partes[1])
+        dur = self._segundos(partes[2:], 8.0)
+        for pid in (b, a):
+            if pid not in self.presentes:
+                self._aparece(pid, self.t, W * (0.3 if pid == a else 0.5))
+        t, fim = self.t, self.t + dur
+        xb, xa = self.ator(b).x_final(), self.ator(a).x_final()
+        alvo = 0.88 * W if xb < W / 2 else 0.12 * W
+        self._plano("geral", t=t)
+        while t < fim - 0.3:
+            d = max(0.5, abs(alvo - xb) / VEL_CORRE)
+            d = min(d, fim - t)
+            self.ator(b).mov.append((t, t + d, xb, alvo, "corre"))
+            lado = 1 if alvo > xb else -1
+            alvo_a = alvo - lado * (420 if self.ator(a).forma.em(t).startswith(("lobisomem", "robo")) else 280)
+            self.ator(a).mov.append((t + 0.25, t + 0.25 + d, xa, alvo_a, "corre"))
+            self.p.sons.append((t, "passos_rapidos"))
+            self.p.efeitos.append(dict(nome="fumaca", t0=t, fim=t + 0.8, persiste=False, x=xb, y=CHAO - 40,
+                                       camada="fundo", dur=0.8))
+            xb, xa = alvo, alvo_a
+            alvo = 0.12 * W if alvo > W / 2 else 0.88 * W
+            t += d + 0.35
+        self.manual = 1
+        return dur
+
+    def _danca(self, partes):
+        """dança: ids... segundos (ou 'todos') — braços para cima, giros e pulinhos."""
+        dur = self._segundos(partes, 6.0)
+        ids = [self._pid(x) for x in partes if not _num(x)]
+        if not ids or ids == ["todos"]:
+            ids = self.atores_em_cena()
+        passos = ["comemora", "gira", "pula", "comemora", "abraca"]
+        for i, pid in enumerate(ids):
+            t = self.t + 0.12 * i
+            k = i
+            while t < self.t + dur - 0.6:
+                nome = passos[k % len(passos)]
+                d = ACOES[nome]
+                self.ator(pid).acoes.append((t, d, nome))
+                t += d
+                k += 1
+        self._plano("geral")
+        self.manual = 1
+        return dur
 
     def _acao(self, pid, nome, t, dur):
         a = self.ator(pid)
@@ -621,6 +726,9 @@ class Diretor:
             self.p.avisos.append(f"linha {d.linha}: efeito desconhecido '{nome}'")
             return 0.5
         dur, persiste, camada, fn, estado = info
+        vida = dur
+        if isinstance(dur, tuple):         # (duração da batida, tempo na tela)
+            dur, vida = dur
         if estado:
             self.est[estado] = self.t
         if fn is None:
@@ -637,8 +745,8 @@ class Diretor:
                     a = self.p.atores[pid]
                     x = a.x_final()
                     y = CHAO - altura_cabeca(pid, a.forma.em(self.t))
-        self.p.efeitos.append(dict(nome=nome, t0=self.t, fim=None if persiste else self.t + max(dur, 0.6),
-                                   persiste=persiste, x=x, y=y, camada=camada, dur=max(dur, 0.6)))
+        self.p.efeitos.append(dict(nome=nome, t0=self.t, fim=None if persiste else self.t + max(vida, 0.6),
+                                   persiste=persiste, x=x, y=y, camada=camada, dur=max(vida, 0.6)))
         return dur
 
 
@@ -695,11 +803,32 @@ def _camera_alvo(plano, tipo, alvos, extra, t, prev):
     if tipo == "avanca":
         return W / 2, 540, 1.2
     if tipo == "contra_plongee":
-        return W / 2, 620, 1.25
+        if alvos and alvos[0] in plano.atores:
+            x, hy = cabeca(alvos[0])
+        else:
+            x, hy = W / 2, CHAO - 380
+            for a in plano.atores.values():
+                if a.pid in OBJETOS or not a.visivel(t):
+                    continue
+                ax, ay = cabeca(a.pid)
+                if ay < hy:
+                    x, hy = ax, ay
+        z = 1.25 if hy > 250 else 0.95
+        return x, max(hy + 0.2 * H / z, 620 if z > 1 else 0), z
     if tipo == "zoom":
         z = (extra or {}).get("z") or 1.5
         cx, cy, _ = prev
         return cx, cy, z
+    # plano geral: abre um pouco se alguém gigante (lobisomem, robô) não couber
+    topo = CHAO - 380
+    for a in plano.atores.values():
+        if a.pid in OBJETOS or not a.visivel(t):
+            continue
+        topo = min(topo, cabeca(a.pid)[1])
+    if topo - 190 < 0:
+        cima, baixo = topo - 290, CHAO + 70
+        z = max(0.7, H / (baixo - cima))
+        return W / 2, (cima + baixo) / 2, z
     return W / 2, H / 2, 1.0
 
 

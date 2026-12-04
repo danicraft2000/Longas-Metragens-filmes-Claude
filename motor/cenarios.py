@@ -278,7 +278,7 @@ def _banco_central(ctx, t, est):
         desenha_camera_filmagem(ctx, -620, 1000, 480)
         desenha_cadeira_diretor(ctx, 2350, 1000, 490)
         from .personagens import Pose, desenhar_personagem
-        for i, (pid, x, prop) in enumerate((("cinegrafista", -360, ""), ("locutor", 2600, ""), ("morador2", -820, ""))):
+        for i, (pid, x, prop) in enumerate((("morador1", -360, ""), ("locutor", 2600, ""), ("morador2", -820, ""))):
             ctx.save()
             ctx.translate(x, 1010)
             desenhar_personagem(ctx, pid, Pose(t=t, seed=500 + i * 17, piscar=1.0 if (t * 0.7 + i) % 4 < 0.15 else 0.0,
@@ -590,7 +590,17 @@ def _dojo_extra(ctx, t, est):
     chao(ctx, "#c9b37e" if acesa else "#1a140c")
 
 
+def tempo_rolagem(t, est):
+    """Tempo usado para rolar a paisagem: freia e para quando o carro para."""
+    p = est.get("parado")
+    if p is None or t <= p:
+        return t
+    s = min(t - p, 0.8)
+    return p + s - s * s / 1.6
+
+
 def _estrada_extra(ctx, t, est):
+    t = tempo_rolagem(t, est)
     ctx.save()
     ctx.translate(-(t * 260) % 1400, 0)
     montanhas(ctx, LINHA, "#7cb342", [(x, 700, 260) for x in range(-1400, 4800, 600)], 1200)
@@ -600,6 +610,7 @@ def _estrada_extra(ctx, t, est):
 
 
 def _estrada_chao(ctx, t, est):
+    t = tempo_rolagem(t, est)
     ctx.rectangle(X0, 900, X1 - X0, 180)
     ctx.set_source_rgb(*cor("#424242"))
     ctx.fill()

@@ -89,7 +89,7 @@ def desenhar_quadro(ctx, plano, n):
             continue
         if pid == "carro":
             carro_x = x
-            if st.cenario in CENARIOS_EM_MOVIMENTO:
+            if st.cenario in CENARIOS_EM_MOVIMENTO and t < st.est.get("parado", 1e9):
                 p.andando, p.passo = 1.0, t * 6
         ctx.save()
         ctx.translate(x, CHAO - abs(math.sin(math.radians(p.rot))) * 85)
@@ -282,6 +282,10 @@ def verificar():
                     falta["efeito"].add(v[0])
                 if ch == "acao" and len(v) > 1 and v[1] not in ACOES:
                     falta["ação"].add(v[1])
+                if ch in ("luta", "perseguicao", "danca"):
+                    for x in v:
+                        if not x.replace(".", "").isdigit() and x not in BONECOS and x != "todos":
+                            falta["personagem"].add(x)
                 if ch == "som" and v[0] not in audio.SONS and v[0] not in audio.SONS_VOZ:
                     falta["som"].add(v[0])
                 if ch in ("em cena",):
