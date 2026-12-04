@@ -655,7 +655,7 @@ EFEITOS = {
     "tempestade_azul": (1.5, True, "tela", lambda c, u, tl, x, y, t: (tinta("#0d47a1", 0.3)(c, u, tl, x, y, t),
                                                                   flash("#bbdefb")(c, (tl % 2.3) / 0.4, tl, x, y, t) if tl % 2.3 < 0.4 else None), "tempestade"),
     "rastro_azul": (1.0, False, "tela", rastro(["#40c4ff", "#2979ff"]), None),
-    "rastros_herois": (1.2, False, "tela", rastro(["#ffffff", "#e53935", "#ffc23a", "#9e9e9e", "#b3b3b8"], 0.6), None),
+    "rastros_herois": (1.2, False, "tela", rastro(["#40c4ff", "#e53935", "#ffc23a"], 0.6), None),
     "sinal_viaja": (1.5, False, "tela", rastro(["#76ff03"], 0.4), None),
     "ondas_sonoras": (1.5, False, "frente", ondas(), None),
     "holograma_mapa": (3.0, False, "frente", _holograma, None),

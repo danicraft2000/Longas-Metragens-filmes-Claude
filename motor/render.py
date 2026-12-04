@@ -20,7 +20,7 @@ import numpy as np
 import cairo
 from .config import W, H, FPS, SR, CHAO, SAIDA, QUALIDADES, instalar_fontes
 from .roteiro import ler_roteiro, achar_cena
-from .diretor import planejar, estado_em
+from .diretor import planejar_cena, estado_em, NO_CARRO, CENARIOS_EM_MOVIMENTO
 from .cenarios import desenhar_cenario, CENARIOS
 from .personagens import desenhar_personagem, Pose
 from .efeitos import EFEITOS, _espinhos
@@ -78,13 +78,34 @@ def desenhar_quadro(ctx, plano, n):
     _efeitos(ctx, st, t, "fundo")
     festa = 0.0
     objetos = []
+    carro_x = None
+    no_carro = []
     for pid, x, p in st.atores:
         if pid in ("plateia", "mesa_jantar"):
             objetos.append((pid, p))
             continue
+        if p.forma in NO_CARRO:
+            no_carro.append((pid, p))
+            continue
+        if pid == "carro":
+            carro_x = x
+            if st.cenario in CENARIOS_EM_MOVIMENTO:
+                p.andando, p.passo = 1.0, t * 6
         ctx.save()
         ctx.translate(x, CHAO - abs(math.sin(math.radians(p.rot))) * 85)
         desenhar_personagem(ctx, pid, p)
+        ctx.restore()
+    for pid, p in no_carro:
+        if carro_x is None:
+            continue
+        # dentro do carro: só a cabeça e os ombros aparecem nas janelas
+        ctx.save()
+        ctx.rectangle(carro_x - 122, CHAO - 300, 282, 106)
+        ctx.clip()
+        q = Pose(**{**p.__dict__, "forma": "normal", "andando": 0.0, "braco_e": 4, "braco_d": 4})
+        ctx.translate(carro_x + NO_CARRO[p.forma], CHAO - 20 + math.sin(t * 9) * 2)
+        ctx.scale(0.5, 0.5)
+        desenhar_personagem(ctx, pid, q)
         ctx.restore()
     for pid, p in objetos:
         if pid == "plateia":
@@ -201,7 +222,7 @@ def comando_ffmpeg(wav, saidas):
 def renderizar_cena(cena, qualidades, processos=3, inicio=0.0, fim=None):
     t0 = time.time()
     print(f"[cena {cena.numero}] planejando (vozes, tempos, câmera)...", flush=True)
-    plano = planejar(cena)
+    plano = planejar_cena(ler_roteiro(), cena.numero)
     for a in plano.avisos:
         print("  aviso:", a)
     dur = plano.dur if fim is None else min(fim, plano.dur)
@@ -234,7 +255,7 @@ def renderizar_cena(cena, qualidades, processos=3, inicio=0.0, fim=None):
 
 
 def quadro_png(cena, tempo, arquivo):
-    plano = planejar(cena)
+    plano = planejar_cena(ler_roteiro(), cena.numero)
     sup = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
     ctx = cairo.Context(sup)
     desenhar_quadro(ctx, plano, int(tempo * FPS))

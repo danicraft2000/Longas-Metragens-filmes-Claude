@@ -12,9 +12,12 @@ from .efeitos import EFEITOS, ENCERRA, POS_PADRAO
 from .personagens import Pose, altura_cabeca
 
 VEL_ANDA = 480.0       # px/s
+CENARIOS_EM_MOVIMENTO = {"montagem_corrida", "estrada", "rodovia_bandeirantes", "velho_oeste", "montanhas_oeste"}
 VEL_CORRE = 1150.0
 INTERVALO = 0.38       # silêncio entre falas
 OBJETOS = {"plateia", "mesa_jantar", "carro", "caixa_metalica"}
+VOZES = {"sistema"}                       # só voz, nunca aparece
+NO_CARRO = {"motorista": 70, "passageiro": -75}   # posição dentro do carro
 SEM_ROSTO = OBJETOS
 
 
@@ -117,6 +120,9 @@ class Plano:
     sons: list = field(default_factory=list)       # (t, nome)
     musicas: list = field(default_factory=list)    # [t0, t1, nome]
     avisos: list = field(default_factory=list)
+    continua_de: bool = False      # começa onde a cena anterior parou (sem escurecer)
+    continua: bool = False         # a próxima cena continua desta (sem escurecer no fim)
+    final: object = None           # estado final, para a próxima cena
 
 
 # ---------------------------------------------------------------- ações
@@ -236,7 +242,7 @@ BRACOS = {"normal": (10, 10), "feliz": (18, 18), "bravo": (38, 38), "furioso": (
 
 # ---------------------------------------------------------------- o diretor
 class Diretor:
-    def __init__(self, cena):
+    def __init__(self, cena, cont=None):
         self.cena = cena
         self.p = Plano(cena.numero, cena.titulo)
         self.t = 0.0
@@ -251,6 +257,41 @@ class Diretor:
         self.indice_fala = 0
         self.est = {}
         self._cenario("preto")
+        if cont is not None:
+            self._continuar(cont)
+
+    def _continuar(self, c):
+        """Começa a cena exatamente onde a anterior terminou."""
+        self.p.continua_de = True
+        self._cenario(c["cenario"])
+        self.est.update({k: -100.0 for k in c["est"]})
+        for pid, x, forma, emocao, prop, estrela, estado in c["atores"]:
+            self._aparece(pid, 0.0, x)
+            a = self.ator(pid)
+            a.forma.poe(0.0, forma)
+            a.emocao.poe(0.0, emocao)
+            a.prop.poe(0.0, prop)
+            a.estrela.poe(0.0, estrela)
+            a.estado.poe(0.0, estado)
+        if c["musica"]:
+            self.musica_aberta = [0.0, None, c["musica"]]
+            self.p.musicas.append(self.musica_aberta)
+        for e in c["efeitos"]:
+            self.p.efeitos.append(dict(e, t0=-e["dur"], fim=None))
+        self.manual = 0
+
+    def _final(self):
+        t = self.t
+        atores = []
+        for pid in self.presentes:
+            a = self.ator(pid)
+            if not a.visivel(t - 0.01):
+                continue
+            atores.append((pid, a.x(t)[0], a.forma.em(t), a.emocao.em(t), a.prop.em(t), a.estrela.em(t), a.estado.em(t)))
+        efs = [dict(nome=e["nome"], persiste=True, x=e["x"], y=e["y"], camada=e["camada"], dur=e["dur"])
+               for e in self.p.efeitos if e["persiste"] and e["fim"] is None]
+        return dict(cenario=self.p.cenarios[-1][1], est=dict(self.est), atores=atores,
+                    musica=self.musica_aberta[2] if self.musica_aberta else None, efeitos=efs)
 
     # -- auxiliares
     def ator(self, pid):
@@ -322,6 +363,7 @@ class Diretor:
             self.t += dur
         self.t += 0.6
         p = self.p
+        p.final = self._final()
         p.dur = self.t
         if self.musica_aberta:
             self.musica_aberta[1] = self.t
@@ -347,7 +389,8 @@ class Diretor:
             membros = [f.quem] if f.quem in self.presentes else []
         if f.fora:
             membros = []
-        if not membros and not f.fora and not f.narrando and f.quem not in COROS:
+        if not membros and not f.fora and not f.narrando and f.quem not in COROS and f.quem not in VOZES \
+                and self.atores_em_cena():
             self.p.avisos.append(f"linha {f.linha}: {f.nome} fala sem estar em cena")
         for m in membros:
             if f.emocao:
@@ -463,6 +506,8 @@ class Diretor:
                 a.estrela.poe(t, True)
             else:
                 a.forma.poe(t, f)
+                if f in NO_CARRO and pid not in self.presentes and "carro" in self.p.atores:
+                    self._aparece(pid, t, self.ator("carro").x_final() + NO_CARRO[f])
             return 0.0
         if ch == "camera":
             return self._camera(partes)
@@ -516,6 +561,8 @@ class Diretor:
             a.estrela.poe(t + dur * 0.6, True)
         if nome in ESTADO_DE:
             a.estado.poe(t + dur, ESTADO_DE[nome])
+        if nome in ("corre", "correm") and self.p.cenarios[-1][1] in CENARIOS_EM_MOVIMENTO:
+            a.estado.poe(t, "correndo")
         if nome == "alavanca":
             self.est["alavanca"] = t + 0.4
         if nome == "pega_esmeralda":
@@ -624,6 +671,8 @@ def _camera_alvo(plano, tipo, alvos, extra, t, prev):
         if a is None:
             return W / 2, CHAO - 380
         x = a.x(t)[0]
+        if a.forma.em(t) in NO_CARRO:          # dentro do carro: enquadra a janela
+            return x, CHAO - 300
         return x, CHAO - altura_cabeca(pid, a.forma.em(t))
 
     if tipo in ("close", "medio", "anime", "zoom_lento", "acompanha") and alvos:
@@ -767,6 +816,11 @@ def pose_em(plano, a, t, fala, falante_x, ultimo_falante):
         p.braco_d = 14 - 22 * math.sin(p.passo)
     # estados persistentes
     estado = a.estado.em(t)
+    if estado == "correndo":
+        p.andando = 1.0
+        p.passo = t * 15
+        p.braco_e = 40 + 35 * math.sin(p.passo)
+        p.braco_d = 40 - 35 * math.sin(p.passo)
     if estado == "sentado":
         p.agachado = 0.6
     elif estado == "caido":
@@ -829,7 +883,7 @@ def estado_em(plano, t):
             lets.append((txt, a))
     # transições
     escuro = branco = iris = 0.0
-    if t < 0.5:
+    if t < 0.5 and not plano.continua_de:
         escuro = 1 - t / 0.5
     for t0, tipo in plano.transicoes:
         if tipo == "corte":
@@ -843,7 +897,7 @@ def estado_em(plano, t):
                 iris = max(iris, a)
             else:
                 escuro = max(escuro, a)
-    if t > plano.dur - 0.6 and not plano.transicoes:
+    if t > plano.dur - 0.6 and not plano.transicoes and not plano.continua:
         escuro = max(escuro, (t - (plano.dur - 0.6)) / 0.6)
     memoria = 0.0
     for t0, t1 in plano.memorias:
@@ -852,5 +906,29 @@ def estado_em(plano, t):
     return EstadoQuadro(cen[1], cen[2], camera_em(plano, t), atores, efs, lets, escuro, branco, iris, memoria)
 
 
-def planejar(cena):
-    return Diretor(cena).dirigir()
+def planejar(cena, cont=None):
+    return Diretor(cena, cont).dirigir()
+
+
+def comeca_com_cenario(cena):
+    for b in cena.batidas:
+        if isinstance(b.itens[0], Fala):
+            return False
+        if any(getattr(d, "chave", "") == "cenario" for d in b.itens):
+            return True
+    return False
+
+
+def planejar_cena(cenas, numero):
+    """Planeja a cena `numero`, herdando o estado das cenas anteriores quando ela
+    continua de onde a outra parou (sem um `cenário:` no começo)."""
+    i = next(k for k, c in enumerate(cenas) if c.numero == numero)
+    j = i
+    while j > 0 and not comeca_com_cenario(cenas[j]):
+        j -= 1
+    cont = None
+    for k in range(j, i):
+        cont = planejar(cenas[k], cont).final
+    plano = planejar(cenas[i], cont)
+    plano.continua = i + 1 < len(cenas) and not comeca_com_cenario(cenas[i + 1])
+    return plano

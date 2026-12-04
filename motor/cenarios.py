@@ -867,7 +867,7 @@ CENARIOS.update({
     "rua_sp_noite": _exterior("#0d1340", "#283593", "#424242", _rua_noite_extra(), noite=True),
     "rua_sp_tempestade": _exterior("#1a237e", "#3d5afe", "#424242", _rua_noite_extra(True)),
     "dojo_escuro": _dojo_extra,
-    "estrada": _exterior("#81d4fa", "#e1f5fe", "#8bc34a", lambda c, t, e: (_estrada_extra(c, t, e)), linha_=LINHA),
+    "estrada": lambda c, t, e: (_exterior("#81d4fa", "#e1f5fe", "#8bc34a", _estrada_extra)(c, t, e), _estrada_chao(c, t, e)),
     "posto_alto_do_cristo": _exterior("#81d4fa", "#e1f5fe", "#9e9e9e", _posto_extra),
     "portao_medieval": _exterior("#81d4fa", "#e1f5fe", "#8bc34a", _medieval_portao_extra),
     "castelo_salao": _interior("#757575", "#5d4037", _castelo_extra),
