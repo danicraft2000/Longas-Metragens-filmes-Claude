@@ -1,0 +1,138 @@
+# Renderiza o filme inteiro, monta as versões baixa, média e alta e publica tudo numa Release.
+# Só roda quando alguém aperta "Run workflow" na aba Actions do GitHub.
+name: Renderizar e publicar o filme
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Nome da Release (tag)"
+        default: "v1.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  renderizar:
+    name: Cenas ${{ matrix.parte }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - parte: 01-07
+            cenas: "01 02 03 04 05 06 07"
+          - parte: 08-14
+            cenas: "08 09 10 11 12 13 14"
+          - parte: 15-19
+            cenas: "15 16 17 18 19"
+          - parte: 20-23
+            cenas: "20 21 22 23"
+          - parte: 24-27
+            cenas: "24 25 26 27"
+          - parte: 28-pos
+            cenas: "28 29 30 31 32 creditos pos"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar ffmpeg e cairo
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libcairo2-dev pkg-config fontconfig
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Guardar os modelos de voz entre execuções
+        uses: actions/cache@v4
+        with:
+          path: .cache/vozes
+          key: vozes-${{ hashFiles('motor/config.py') }}
+
+      - name: Renderizar
+        run: |
+          for c in ${{ matrix.cenas }}; do
+            python3 -m motor.render --cena "$c" --processos 4
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cenas-${{ matrix.parte }}
+          path: saida/cenas/
+          retention-days: 2
+          compression-level: 0
+
+  publicar:
+    name: Montar e publicar
+    needs: renderizar
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cenas-*
+          path: saida/cenas/
+          merge-multiple: true
+
+      - name: Montar os 3 filmes
+        run: python3 -m motor.montar
+
+      - name: Dividir arquivos maiores que 2 GB
+        # A Release do GitHub aceita no máximo 2 GB por arquivo.
+        run: |
+          cd saida/filme
+          for f in *.mp4; do
+            tam=$(stat -c %s "$f")
+            if [ "$tam" -gt 2000000000 ]; then
+              dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")
+              meio=$(python3 -c "print(int(float('$dur') / 2))")
+              ffmpeg -v error -i "$f" -map 0 -c copy -f segment -segment_time "$meio" \
+                -reset_timestamps 1 "${f%.mp4}_parte%d.mp4"
+              rm "$f"
+            fi
+          done
+          ls -l
+
+      - name: Publicar a Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ inputs.versao }}
+        run: |
+          {
+            echo "Longa-metragem em Cartoon 2D com momentos de anime, 1h44min54s, com um capítulo por cena."
+            echo
+            echo "| Arquivo | Qualidade | Tamanho |"
+            echo "|---|---|---|"
+            for f in saida/filme/*.mp4; do
+              n=$(basename "$f")
+              case "$n" in
+                *baixa*) q="Baixa, 854x480" ;;
+                *media*) q="Média, 1280x720" ;;
+                *) q="Alta, 1920x1080" ;;
+              esac
+              echo "| $n | $q | $(( $(stat -c %s "$f") / 1000000 )) MB |"
+            done
+            echo
+            echo "Vozes sintéticas (Piper), música e efeitos gerados pelo motor do repositório."
+          } > notas.md
+          gh release create "$VERSAO" saida/filme/*.mp4 \
+            --title "As Aventuras de DANICRAFT2000 — O Filme ($VERSAO)" \
+            --notes-file notas.md --target "$GITHUB_SHA"

@@ -51,6 +51,10 @@ As cenas ficam em `saida/cenas/<qualidade>/` e os filmes montados em `saida/film
 
 Na primeira execução, os modelos de voz (Piper, pt-BR) são baixados para `.cache/vozes/`.
 
+## Publicar o filme nas Releases
+
+No GitHub, abra a aba **Actions**, escolha **Renderizar e publicar o filme** e aperte **Run workflow**. O GitHub renderiza o filme em 6 partes ao mesmo tempo (cerca de 40 minutos), monta as versões baixa, média e alta e cria a Release com os três arquivos. Arquivos maiores que 2 GB, o limite das Releases, são divididos em duas partes.
+
 ## Créditos técnicos
 
 - **Vozes:** sintetizadas com Piper, usando os modelos pt-BR Cadu, Faber e Jeff.
