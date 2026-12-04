@@ -23,9 +23,22 @@ def duracao(arq):
     return float(json.loads(r.stdout)["format"]["duration"])
 
 
+MINUSCULAS = {"a", "o", "as", "os", "e", "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas",
+              "com", "por", "para", "um", "uma", "ao", "à"}
+
+
+def titulo_bonito(t):
+    """'O MEDO DE CHALÃO' -> 'O Medo de Chalão'."""
+    def uma(i, p):
+        if any(c.isdigit() or c == "_" for c in p):   # apelidos: DANICRAFT2000, SAMU_GAMER
+            return p.upper()
+        return p if i and p in MINUSCULAS else p[:1].upper() + p[1:]
+    return " ".join(uma(i, p) for i, p in enumerate(t.lower().split()))
+
+
 def titulo_capitulo(cena):
     if cena.numero.isdigit():
-        return f"Cena {cena.numero} — {cena.titulo.title()}" if cena.titulo else f"Cena {cena.numero}"
+        return f"Cena {cena.numero} — {titulo_bonito(cena.titulo)}" if cena.titulo else f"Cena {cena.numero}"
     return {"creditos": "Créditos finais", "pos": "Cena pós-créditos"}.get(cena.numero, cena.numero)
 
 

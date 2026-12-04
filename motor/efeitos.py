@@ -590,8 +590,8 @@ CREDITOS = [
     ("LCJUNIOR2 e LÉO", "os primos"), ("CHALÃO", "o dono do Hotel's"), ("PAI e MÃE", "os maiores heróis"),
     ("PREFEITO FAKE e XERIFE MAL", "os atores (ex-vilões)"), ("SAULO e SAULE", "os gêmeos"),
     ("AMONGO", "o cientista arrependido"), ("DONA IGUILDA", "a vilã"), ("", ""),
-    ("Estúdios", "Estrela do Oeste Pictures · Tela Mágica · DANICRAFT2000 Studios"),
-    ("", "Todos os estúdios, lugares e marcas deste filme são fictícios."), ("", ""),
+    ("Estúdios", "Estrela do Oeste Pictures"), ("", "Tela Mágica"), ("", "DANICRAFT2000 Studios"), ("", ""),
+    ("AVISO", "Todos os estúdios, lugares e marcas deste filme são fictícios."), ("", ""),
     ("OBRIGADO POR ASSISTIR!", ""),
 ]
 
@@ -600,13 +600,19 @@ def _creditos(ctx, u, tl, x, y, t):
     ctx.rectangle(0, 0, W, H)
     ctx.set_source_rgb(0.03, 0.03, 0.05)
     ctx.fill()
-    vel = (len(CREDITOS) * 110 + H) / max(1.0, (u and tl / u) or 60)
-    y0 = H + 60 - tl * vel
+    # rola por 88% da duração e para com a última linha no centro da tela
+    vida = max(1.0, (u and tl / u) or 118)
+    fim = H / 2 - (len(CREDITOS) - 1) * 110
+    vel = (H + 60 - fim) / (0.88 * vida)
+    y0 = max(fim, H + 60 - tl * vel)
     for i, (a, b) in enumerate(CREDITOS):
         yy = y0 + i * 110
         if -80 < yy < H + 80:
-            if b:
-                texto(ctx, a, W / 2 - 30, yy, 44, "#ffd400", alinh="direita")
+            if a == "AVISO":
+                texto(ctx, b, W / 2, yy, 36, BRANCO, negrito=False)
+            elif b:
+                if a:
+                    texto(ctx, a, W / 2 - 30, yy, 44, "#ffd400", alinh="direita")
                 texto(ctx, b, W / 2 + 30, yy, 44, BRANCO, alinh="esquerda", negrito=False)
             else:
                 texto(ctx, a, W / 2, yy, 64, "#ffd400")
@@ -714,7 +720,7 @@ EFEITOS = {
     "logo_tela_magica": (4.0, False, "tela", _logo_tela_magica, None),
     "logo_danicraft2000_studios": (4.0, False, "tela", _logo_dc, None),
     "logo_titulo": (5.0, False, "tela", _logo_titulo, None),
-    "creditos": (60.0, False, "tela", _creditos, None),
+    "creditos": (118.0, False, "tela", _creditos, None),
 }
 
 # Efeito que termina outro efeito persistente
