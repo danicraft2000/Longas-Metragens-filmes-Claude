@@ -45,6 +45,7 @@ python3 -m motor.render --cena 03 --quadro 42.5     # uma imagem do segundo 42,5
 python3 -m motor.folha_personagens                  # folha com todos os personagens
 python3 -m motor.render --todas                     # o filme inteiro, pulando as cenas já prontas
 python3 -m motor.montar                             # junta as cenas em um filme por qualidade
+python3 -m motor.montar --partes                    # o mesmo, dividido em partes menores que 400 MB
 ```
 
 As cenas ficam em `saida/cenas/<qualidade>/` e os filmes montados em `saida/filme/`, com um capítulo por cena. Renderizar o filme inteiro leva cerca de 2 horas numa máquina de 4 núcleos.

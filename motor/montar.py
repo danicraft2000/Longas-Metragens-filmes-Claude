@@ -3,6 +3,7 @@
 Uso:
     python3 -m motor.montar                       # baixa, média e alta
     python3 -m motor.montar --qualidades baixa
+    python3 -m motor.montar --partes              # versões divididas em partes, em saida/filme/partes/
 """
 import argparse
 import json
@@ -42,18 +43,18 @@ def titulo_capitulo(cena):
     return {"creditos": "Créditos finais", "pos": "Cena pós-créditos"}.get(cena.numero, cena.numero)
 
 
-def montar(qualidade):
-    pasta = RAIZ / "saida" / "cenas" / qualidade
-    cenas = ler_roteiro()
-    faltam = [c.numero for c in cenas if not (pasta / f"cena_{c.numero}.mp4").exists()]
-    if faltam:
-        print(f"[{qualidade}] faltam cenas: {', '.join(faltam)}")
-        return None
-    destino = RAIZ / "saida" / "filme"
-    destino.mkdir(parents=True, exist_ok=True)
-    lista = destino / f"lista_{qualidade}.txt"
-    meta = destino / f"capitulos_{qualidade}.txt"
-    linhas, cap, t = [], [";FFMETADATA1", f"title={TITULO}", "artist=DANICRAFT2000 Studios", ""], 0.0
+# Divisão em partes menores (para enviar arquivos com limite de tamanho): cena inicial de cada parte.
+PARTES = {
+    "baixa": ["01", "15", "24"],                       # uma parte por ato
+    "media": ["01", "15", "24"],
+    "alta": ["01", "08", "15", "20", "24", "28"],      # cada ato em duas partes
+}
+
+
+def _juntar(cenas, pasta, saida, titulo):
+    lista = saida.with_suffix(".lista.txt")
+    meta = saida.with_suffix(".capitulos.txt")
+    linhas, cap, t = [], [";FFMETADATA1", f"title={titulo}", "artist=DANICRAFT2000 Studios", ""], 0.0
     for c in cenas:
         arq = pasta / f"cena_{c.numero}.mp4"
         d = duracao(arq)
@@ -63,19 +64,44 @@ def montar(qualidade):
         t += d
     lista.write_text("\n".join(linhas) + "\n")
     meta.write_text("\n".join(cap) + "\n")
-    saida = destino / f"{NOME}_{qualidade}.mp4"
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lista), "-i", str(meta),
            "-map", "0", "-map_metadata", "1", "-map_chapters", "1", "-c", "copy", "-movflags", "+faststart", str(saida)]
     subprocess.run(cmd, check=True)
-    print(f"[{qualidade}] {saida} — {t / 60:.1f} min, {saida.stat().st_size / 1e6:.0f} MB")
+    lista.unlink()
+    meta.unlink()
+    print(f"{saida.name} — {t / 60:.1f} min, {saida.stat().st_size / 1e6:.0f} MB")
     return saida
+
+
+def montar(qualidade, partes=False):
+    pasta = RAIZ / "saida" / "cenas" / qualidade
+    cenas = ler_roteiro()
+    faltam = [c.numero for c in cenas if not (pasta / f"cena_{c.numero}.mp4").exists()]
+    if faltam:
+        print(f"[{qualidade}] faltam cenas: {', '.join(faltam)}")
+        return None
+    destino = RAIZ / "saida" / "filme"
+    if not partes:
+        destino.mkdir(parents=True, exist_ok=True)
+        return _juntar(cenas, pasta, destino / f"{NOME}_{qualidade}.mp4", TITULO)
+    destino = destino / "partes"
+    destino.mkdir(parents=True, exist_ok=True)
+    numeros = [c.numero for c in cenas]
+    cortes = [numeros.index(n) for n in PARTES[qualidade]] + [len(cenas)]
+    n = len(cortes) - 1
+    saidas = []
+    for i in range(n):
+        saida = destino / f"{NOME}_{qualidade}_parte{i + 1}de{n}.mp4"
+        saidas.append(_juntar(cenas[cortes[i]:cortes[i + 1]], pasta, saida, f"{TITULO} (parte {i + 1} de {n})"))
+    return saidas
 
 
 def main():
     ap = argparse.ArgumentParser(description="Monta o filme completo a partir das cenas.")
     ap.add_argument("--qualidades", default="baixa,media,alta")
+    ap.add_argument("--partes", action="store_true", help="divide cada versão em partes menores (por ato)")
     a = ap.parse_args()
-    ok = [montar(q.strip()) for q in a.qualidades.split(",")]
+    ok = [montar(q.strip(), a.partes) for q in a.qualidades.split(",")]
     sys.exit(0 if all(ok) else 1)
 
 
